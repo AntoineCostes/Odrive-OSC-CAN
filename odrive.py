@@ -107,12 +107,12 @@ class ODriveCANManager:
         self.initialized = False
         
         for node_id in self.node_ids:
-            self.clearErrors(node_id)
+            self.clear_errors(node_id)
         
         #t0 = time.time()
         for node_id in self.node_ids:
-            self._setAxisClosedLoop(node_id)
-            self.setVel(node_id, 0.0)
+            self._set_axis_closed_loop(node_id)
+            self.set_velocity(node_id, 0.0)
             
          
 
@@ -129,7 +129,7 @@ class ODriveCANManager:
         if not self.running:
             return
         
-        self.stopMotors()
+        self.stop_motors()
         self.running = False
         if ( self.rx_thread is not None and self.rx_thread.is_alive() and threading.current_thread() is not self.rx_thread ):
             self.rx_thread.join(timeout=1.0)
@@ -200,7 +200,7 @@ class ODriveCANManager:
                     if self.axis_state[node_id] != AXISSTATE_CLOSED_LOOP_CONTROL:
                         if axis_state == AXISSTATE_CLOSED_LOOP_CONTROL:
                             print("Axis", node_id, "in closed loop, set limits")
-                            self.sendCAN(node_id, ID_SET_LIMITS, struct.pack('<ff', VELOCITY_LIMIT, CURRENT_LIMIT))
+                            self.send_CAN(node_id, ID_SET_LIMITS, struct.pack('<ff', VELOCITY_LIMIT, CURRENT_LIMIT))
 
                     # update state
                     self.axis_state[node_id] = axis_state
@@ -223,7 +223,7 @@ class ODriveCANManager:
                 #self.stop()
 
 
-    def sendCAN(self, node_id, command, payload):
+    def send_CAN(self, node_id, command, payload):
         if not self.bus:
             print("[Odrive] ERROR CAN bus not defined !")
             return
@@ -239,70 +239,70 @@ class ODriveCANManager:
         except can.exceptions.CanOperationError:
             print("CanOperationError: could not send CAN message")
         
-    def _setAxisClosedLoop(self, node_id):
+    def _set_axis_closed_loop(self, node_id):
         if node_id not in self.node_ids:
             return
         if self.axis_state[node_id] == AXISSTATE_CLOSED_LOOP_CONTROL:
             return True
         print("set closed loop", node_id)
-        self.sendCAN(node_id, ID_SET_AXIS_STATE, struct.pack('<I', AXISSTATE_CLOSED_LOOP_CONTROL))
+        self.send_CAN(node_id, ID_SET_AXIS_STATE, struct.pack('<I', AXISSTATE_CLOSED_LOOP_CONTROL))
         return False
 
-    def _setControllerMode(self, node_id, mode):
+    def _set_controller_mode(self, node_id, mode):
         if node_id not in self.node_ids:
             return
-        if not self._setAxisClosedLoop(node_id):
+        if not self._set_axis_closed_loop(node_id):
             print("not ready")
             return
         if self.controller_mode[node_id] != mode:
             print("set mode: "+CTRLMODE_NAMES[mode])
-            self.sendCAN(node_id, ID_SET_CONTROLLER_MODE, struct.pack('<II', mode, INPUT_MODE_PASSTHROUGH))
+            self.send_CAN(node_id, ID_SET_CONTROLLER_MODE, struct.pack('<II', mode, INPUT_MODE_PASSTHROUGH))
             self.controller_mode[node_id] = mode
         return False
     
-    def resetPosistion(self, node_id):
+    def reset_positionistion(self, node_id):
         if node_id not in self.node_ids:
             return
-        if not self._setAxisClosedLoop(node_id):
+        if not self._set_axis_closed_loop(node_id):
             print("reset pos not ready")
             return
-        self._setControllerMode(node_id, CTRLMODE_POS_CTRL)
-        self.sendCAN(node_id, ID_SET_ABSOLUTE_POSITION, struct.pack('<f', 0)) # position, velocity feedforward, torque feedforward
+        self._set_controller_mode(node_id, CTRLMODE_POS_CTRL)
+        self.send_CAN(node_id, ID_SET_ABSOLUTE_POSITION, struct.pack('<f', 0)) # position, velocity feedforward, torque feedforward
 
-    def setPos(self, node_id, turns):
+    def set_position(self, node_id, turns):
         if node_id not in self.node_ids:
             return
-        if not self._setAxisClosedLoop(node_id):
+        if not self._set_axis_closed_loop(node_id):
             print("set pos not ready")
             return
-        self._setControllerMode(node_id, CTRLMODE_POS_CTRL)
-        self.sendCAN(node_id, ID_SET_INPUT_POS, struct.pack('<fhh', turns, 0, 0)) # position, velocity feedforward, torque feedforward
+        self._set_controller_mode(node_id, CTRLMODE_POS_CTRL)
+        self.send_CAN(node_id, ID_SET_INPUT_POS, struct.pack('<fhh', turns, 0, 0)) # position, velocity feedforward, torque feedforward
 
-    def setVel(self, node_id, turn_per_sec):
+    def set_velocity(self, node_id, turn_per_sec):
         if node_id not in self.node_ids:
             return
-        if not self._setAxisClosedLoop(node_id):
+        if not self._set_axis_closed_loop(node_id):
             print("set vel not ready")
             return
-        self._setControllerMode(node_id, CTRLMODE_VEL_CTRL)
-        self.sendCAN(node_id, ID_SET_INPUT_VEL, struct.pack('<ff', turn_per_sec, 0.0)) # velocity, torque feedforward
+        self._set_controller_mode(node_id, CTRLMODE_VEL_CTRL)
+        self.send_CAN(node_id, ID_SET_INPUT_VEL, struct.pack('<ff', turn_per_sec, 0.0)) # velocity, torque feedforward
 
-    def setTorque(self, node_id, newton_meters):
+    def set_torque(self, node_id, newton_meters):
         if node_id not in self.node_ids:
             return
-        if not self._setAxisClosedLoop(node_id):
+        if not self._set_axis_closed_loop(node_id):
             print("set torque not ready")
             return
-        self._setControllerMode(node_id, CTRLMODE_TORQUE_CTRL)
-        self.sendCAN(node_id, ID_SET_INPUT_TORQUE, struct.pack('<f', newton_meters)) # torque
+        self._set_controller_mode(node_id, CTRLMODE_TORQUE_CTRL)
+        self.send_CAN(node_id, ID_SET_INPUT_TORQUE, struct.pack('<f', newton_meters)) # torque
         
-    def clearErrors(self, node_id):
-        self.sendCAN(node_id, ID_CLEAR_ERRORS, b'') # no payload
+    def clear_errors(self, node_id):
+        self.send_CAN(node_id, ID_CLEAR_ERRORS, b'') # no payload
         
-    def stopMotors(self):
+    def stop_motors(self):
         print("STOP MOTORS")
         for node_id in self.node_ids:
-            self.setVel(node_id, 0.0)
+            self.set_velocity(node_id, 0.0)
 
 
 class CANAnalytics:
